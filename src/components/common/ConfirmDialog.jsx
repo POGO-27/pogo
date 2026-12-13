@@ -22,8 +22,10 @@ export default function ConfirmDialog({ open, onOpenChange, title, description, 
               e.preventDefault();
               setBusy(true);
               try {
-                await onConfirm();
-                onOpenChange(false);
+                const result = await onConfirm();
+                if (result !== false) {
+                  onOpenChange(false);
+                }
               } finally {
                 setBusy(false);
               }

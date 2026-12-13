@@ -2,6 +2,7 @@ import { redirect } from "@tanstack/react-router";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { UserNotRegistered } from "@/components/auth/UserNotRegistered";
 import { authQuery } from "@/lib/AuthContext";
+import { getSupabase } from "@/lib/supabase";
 
 class NotRegisteredError extends Error {}
 
@@ -22,7 +23,25 @@ export async function requireSignedIn({ context, location }) {
   // A /me outage (429, 503) is not a sign-out: it rejects here and reaches the error
   // boundary, whose "Try again" asks the server again (a failed query caches nothing).
   const { user, error } = await context.queryClient.ensureQueryData(authQuery);
-  if (user) return { user };
+  if (user) {
+    const { data: assurance, error: assuranceError } =
+      await getSupabase().auth.mfa.getAuthenticatorAssuranceLevel();
+
+    if (assuranceError) throw assuranceError;
+
+    if (
+      assurance.currentLevel === "aal1" &&
+      assurance.nextLevel === "aal2"
+    ) {
+      throw redirect({
+        to: "/mfa/verify",
+        search: { returnTo: location.href },
+        reloadDocument: true,
+      });
+    }
+
+    return { user };
+  }
   // Thrown rather than returned so the children's loaders never run without a user.
   if (error?.type === "user_not_registered") throw new NotRegisteredError(error.message);
   // A document navigation on purpose: an app served behind the platform login gets the

@@ -1,4 +1,5 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { db } from "@/lib/db";
+import { uploadPrivateFile, createPrivateFileSignedUrl, deletePrivateFile, deletePrivateFiles } from "@/lib/private-files";
 
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -62,17 +63,45 @@ function TravelPage() {
   };
 
   const removeEntry = async (trip, key, id) => {
-    const next = (trip[key] || []).filter((e) => e.id !== id);
+    const removed = (trip[key] || []).find((entry) => entry.id === id);
+    const next = (trip[key] || []).filter((entry) => entry.id !== id);
     await update(trip.id, { [key]: next });
     setActive({ ...trip, [key]: next });
+
+    if (key === "documents" && removed?.file_uri) {
+      try {
+        await deletePrivateFile(removed.file_uri);
+      } catch (error) {
+        console.error("Travel file cleanup failed:", error);
+        toast.error("Travel document removed, but its stored file could not be deleted.");
+      }
+    }
   };
 
   const uploadDoc = async (trip, file) => {
-    const { file_uri } = await db.integrations.Core.UploadPrivateFile({ file });
-    const next = [...(trip.documents || []), { id: crypto.randomUUID(), name: file.name, file_uri }];
-    await update(trip.id, { documents: next });
-    setActive({ ...trip, documents: next });
-    toast.success("Document added (stored privately)");
+    let uploaded = null;
+    try {
+      uploaded = await uploadPrivateFile(file);
+      const next = [
+        ...(trip.documents || []),
+        {
+          id: crypto.randomUUID(),
+          name: uploaded.file_name,
+          file_uri: uploaded.file_uri,
+          file_size: uploaded.file_size,
+          file_type: uploaded.file_type,
+        },
+      ];
+      await update(trip.id, { documents: next });
+      setActive({ ...trip, documents: next });
+      toast.success("Private travel document added");
+    } catch (error) {
+      if (uploaded?.file_uri) {
+        try { await deletePrivateFile(uploaded.file_uri); }
+        catch (cleanupError) { console.error("Travel upload cleanup failed:", cleanupError); }
+      }
+      toast.error(error?.message || "Could not upload travel document.");
+    }
   };
 
   return (
@@ -288,7 +317,7 @@ function TravelPage() {
                       <span className="flex-1 truncate">{doc.name}</span>
                       <button
                         onClick={async () => {
-                          const { signed_url } = await db.integrations.Core.CreateFileSignedUrl({ file_uri: doc.file_uri });
+                          const { signed_url } = await createPrivateFileSignedUrl(doc.file_uri);
                           window.open(signed_url, "_blank", "noopener");
                         }}
                         className="text-[hsl(var(--sky-muted))] hover:underline"
@@ -302,7 +331,7 @@ function TravelPage() {
                   ))}
                 </ul>
                 <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] text-muted-foreground hover:text-foreground">
-                  <Upload className="h-3.5 w-3.5" /> Add a document (stored privately)
+                  <Upload className="h-3.5 w-3.5" /> Add a private document (max 10 MB)
                   <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && uploadDoc(active, e.target.files[0])} />
                 </label>
               </div>
@@ -315,7 +344,19 @@ function TravelPage() {
                   variant="ghost"
                   size="sm"
                   className="rounded-full text-destructive"
-                  onClick={async () => { await remove(active.id); setActive(null); toast.success("Trip deleted"); }}
+                  onClick={async () => {
+                    const fileUris = (active.documents || []).map((doc) => doc.file_uri).filter(Boolean);
+                    await remove(active.id);
+                    setActive(null);
+                    try {
+                      await deletePrivateFiles(fileUris);
+                    } catch (error) {
+                      console.error("Trip file cleanup failed:", error);
+                      toast.error("Trip deleted, but one or more stored files could not be removed.");
+                      return;
+                    }
+                    toast.success("Trip deleted");
+                  }}
                 >
                   Delete trip
                 </Button>

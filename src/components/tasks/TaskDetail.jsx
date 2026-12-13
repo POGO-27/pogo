@@ -1,4 +1,5 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { db } from "@/lib/db";
+import { uploadPrivateFile, createPrivateFileSignedUrl, deletePrivateFile, deletePrivateFiles } from "@/lib/private-files";
 
 import { useEffect, useState } from "react";
 
@@ -45,18 +46,34 @@ export default function TaskDetail({ task, open, onOpenChange, onChanged }) {
     const file = event.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    let uploaded = null;
     try {
-      const { file_uri } = await db.integrations.Core.UploadPrivateFile({ file });
-      const next = [...(task.attachments || []), { name: file.name, file_uri }];
+      uploaded = await uploadPrivateFile(file);
+      const next = [
+        ...(task.attachments || []),
+        {
+          name: uploaded.file_name,
+          file_uri: uploaded.file_uri,
+          file_size: uploaded.file_size,
+          file_type: uploaded.file_type,
+        },
+      ];
       await persist({ attachments: next });
-      toast.success("Attachment added (stored privately)");
+      toast.success("Private attachment added");
+    } catch (error) {
+      if (uploaded?.file_uri) {
+        try { await deletePrivateFile(uploaded.file_uri); }
+        catch (cleanupError) { console.error("Task upload cleanup failed:", cleanupError); }
+      }
+      toast.error(error?.message || "Could not upload attachment.");
     } finally {
       setUploading(false);
+      event.target.value = "";
     }
   };
 
   const openAttachment = async (att) => {
-    const { signed_url } = await db.integrations.Core.CreateFileSignedUrl({ file_uri: att.file_uri });
+    const { signed_url } = await createPrivateFileSignedUrl(att.file_uri);
     window.open(signed_url, "_blank", "noopener");
   };
 
@@ -146,16 +163,33 @@ export default function TaskDetail({ task, open, onOpenChange, onChanged }) {
             <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Attachments</p>
             <ul className="space-y-1.5">
               {(task.attachments || []).map((a) => (
-                <li key={a.file_uri}>
-                  <button onClick={() => openAttachment(a)} className="text-left text-[12.5px] text-[hsl(var(--sky-muted))] hover:underline">
+                <li key={a.file_uri} className="flex items-center gap-2">
+                  <button onClick={() => openAttachment(a)} className="min-w-0 flex-1 truncate text-left text-[12.5px] text-[hsl(var(--sky-muted))] hover:underline">
                     {a.name}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      const next = (task.attachments || []).filter((item) => item.file_uri !== a.file_uri);
+                      await persist({ attachments: next });
+                      try {
+                        await deletePrivateFile(a.file_uri);
+                        toast.success("Attachment removed");
+                      } catch (error) {
+                        console.error("Task attachment cleanup failed:", error);
+                        toast.error("Attachment removed from the task, but its stored file could not be deleted.");
+                      }
+                    }}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Remove ${a.name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </li>
               ))}
             </ul>
             <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground">
               <Upload className="h-3.5 w-3.5" />
-              {uploading ? "Uploading…" : "Attach a file (stored privately)"}
+              {uploading ? "Uploading…" : "Attach a private file (max 10 MB)"}
               <input type="file" className="hidden" onChange={upload} />
             </label>
           </div>
@@ -198,6 +232,12 @@ export default function TaskDetail({ task, open, onOpenChange, onChanged }) {
               className="rounded-full text-destructive hover:text-destructive"
               onClick={async () => {
                 await db.entities.Task.delete(task.id);
+                try {
+                  await deletePrivateFiles((task.attachments || []).map((item) => item.file_uri));
+                } catch (error) {
+                  console.error("Task file cleanup failed:", error);
+                  toast.error("Task deleted, but one or more stored files could not be removed.");
+                }
                 toast.success("Task deleted");
                 onChanged?.();
                 onOpenChange(false);

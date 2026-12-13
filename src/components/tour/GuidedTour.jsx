@@ -5,7 +5,6 @@ import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import Pogo from "@/components/pogo/Pogo";
 import { Button } from "@/components/ui/button";
 import { useTour } from "./TourProvider";
-import { TOUR_STEPS } from "./tourData";
 import TourActivity from "./TourActivity";
 
 function pickElement(selector) {
@@ -19,7 +18,7 @@ function pickElement(selector) {
 }
 
 export default function GuidedTour() {
-  const { open, step, next, back, close } = useTour();
+  const { open, step, steps, next, back, close } = useTour();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [rect, setRect] = useState(null);
   const [activityDone, setActivityDone] = useState(false);
@@ -34,7 +33,7 @@ export default function GuidedTour() {
       setRect(null);
       return undefined;
     }
-    const route = TOUR_STEPS[step].route;
+    const route = steps[step]?.route;
     let frame = 0;
 
     const measure = (allowScroll = false) => {
@@ -71,7 +70,7 @@ export default function GuidedTour() {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [open, step, pathname]);
+  }, [open, step, pathname, steps]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -84,9 +83,10 @@ export default function GuidedTour() {
 
   if (!open) return null;
 
-  const current = TOUR_STEPS[step];
-  const isLast = step === TOUR_STEPS.length - 1;
-  const progress = Math.round(((step + 1) / TOUR_STEPS.length) * 100);
+  const current = steps[step];
+  if (!current) return null;
+  const isLast = step === steps.length - 1;
+  const progress = Math.round(((step + 1) / steps.length) * 100);
   const mood = isLast ? "celebrate" : activityDone ? "wag" : current.mood;
 
   return (
@@ -123,7 +123,7 @@ export default function GuidedTour() {
           >
             <div className="flex items-start justify-between gap-2">
               <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Guided tour · {step + 1} of {TOUR_STEPS.length}
+                Guided tour · {step + 1} of {steps.length}
               </p>
               <button
                 type="button"

@@ -19,8 +19,11 @@ export function ForgotPasswordPage() {
     setBusy(true);
     setError("");
     try {
+      const appUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+      const redirectTo = new URL("reset-password", appUrl).toString();
+
       const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo,
       });
       if (error) throw error;
       setSent(true);

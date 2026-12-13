@@ -1,126 +1,284 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { getSupabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Loader2, Lock, Mail } from "lucide-react";
-import { GoogleIcon } from "@/components/auth/GoogleIcon";
-import { MfaFlow } from "@/components/auth/MfaFlow";
-import { MfaManage } from "@/components/auth/MfaManage";
-import { MfaHeader, MfaNotice, MfaScreen, useAppInfo } from "@/components/auth/MfaParts";
-import { finishSignIn, resumeMfa, signInToManageMfa, signInWithProvider } from "@/lib/authMfaFlow";
-import { safeReturnTo } from "@/lib/authReturnTo";
+import { Loader2, ShieldCheck } from "lucide-react";
 
-const PROVIDERS = [
-  { id: "google", flag: "enable_google_login", name: "Google" },
-  { id: "microsoft", flag: "enable_microsoft_login", name: "Microsoft" },
-  { id: "facebook", flag: "enable_facebook_login", name: "Facebook" },
-  { id: "apple", flag: "enable_apple_login", name: "Apple" },
-];
-
-// The /mfa page: finishes a Google, Microsoft, Facebook, Apple or SSO sign-in that needs a second step
-// (?mfa_code=…), and opened directly it is the two-factor authentication settings page.
 export function MfaPage() {
-  const returnTo = safeReturnTo();
-  const [challenge, setChallenge] = useState(null);
-  const [managing, setManaging] = useState(null);
-  const [resuming, setResuming] = useState(true);
-  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [factor, setFactor] = useState(null);
+  const [setup, setSetup] = useState(null);
+  const [code, setCode] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const supabase = getSupabase();
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const currentUser = sessionData.session?.user || null;
+      setUser(currentUser);
+
+      if (!currentUser) {
+        setFactor(null);
+        return;
+      }
+
+      const { data, error: factorsError } =
+        await supabase.auth.mfa.listFactors();
+
+      if (factorsError) throw factorsError;
+
+      const verifiedFactor = (data.totp || []).find(
+        (item) => item.status === "verified",
+      );
+
+      setFactor(verifiedFactor || null);
+    } catch (err) {
+      setError(err.message || "Unable to load MFA settings.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    resumeMfa()
-      .then((result) => {
-        // A remembered device signs in straight away; otherwise continue the second step here.
-        if (result?.access_token) return finishSignIn(result.access_token, returnTo);
-        if (result) setChallenge(result);
-        setResuming(false);
-      })
-      .catch((err) => { setError(err); setResuming(false); });
+    load();
   }, []);
 
-  if (resuming) {
+  async function beginSetup() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { data, error: enrollError } =
+        await getSupabase().auth.mfa.enroll({
+          factorType: "totp",
+          friendlyName: "Pogo authenticator",
+        });
+
+      if (enrollError) throw enrollError;
+
+      setSetup({
+        id: data.id,
+        qrCode: data.totp.qr_code,
+        secret: data.totp.secret,
+      });
+      setCode("");
+      setMessage("Scan the QR code with your authenticator app.");
+    } catch (err) {
+      setError(err.message || "Could not start authenticator setup.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifySetup() {
+    if (!setup || code.trim().length !== 6) {
+      setError("Enter the six-digit code from your authenticator app.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    try {
+      const supabase = getSupabase();
+      const { data: challenge, error: challengeError } =
+        await supabase.auth.mfa.challenge({ factorId: setup.id });
+
+      if (challengeError) throw challengeError;
+
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: setup.id,
+        challengeId: challenge.id,
+        code: code.trim(),
+      });
+
+      if (verifyError) throw verifyError;
+
+      setSetup(null);
+      setCode("");
+      setMessage("Authenticator app successfully enabled.");
+      await load();
+    } catch (err) {
+      setError(err.message || "The code could not be verified.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disableMfa() {
+    if (!factor) return;
+
+    const confirmed = window.confirm(
+      "Disable authenticator-app verification for your Pogo account?",
+    );
+    if (!confirmed) return;
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: unenrollError } =
+        await getSupabase().auth.mfa.unenroll({
+          factorId: factor.id,
+        });
+
+      if (unenrollError) throw unenrollError;
+
+      setMessage("Authenticator app disabled.");
+      await load();
+    } catch (err) {
+      setError(err.message || "Could not disable MFA.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin" />
       </div>
     );
   }
-  return (
-    <MfaScreen>
-      {managing ? <MfaManage session={managing} returnTo={returnTo} />
-        : challenge ? <MfaFlow challenge={challenge} returnTo={returnTo} onManage={setManaging} />
-        : <ConfirmIdentity returnTo={returnTo} onChallenge={setChallenge} initialError={error} />}
-    </MfaScreen>
-  );
-}
-
-// Changing two-factor settings starts with a fresh sign-in, then a code from an enrolled method.
-function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
-  const info = useAppInfo();
-  const options = info ? info.auth_config || {} : null;
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState(initialError);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      onChallenge(await signInToManageMfa(email, password));
-    } catch (err) {
-      setError(err);
-      setBusy(false);
-    }
-  };
-
-  const withProvider = (provider) => signInWithProvider(provider, returnTo, { manage: true }).catch(setError);
-  const providers = options ? PROVIDERS.filter((provider) => options[provider.flag] ?? provider.id === "google") : [];
 
   return (
-    <>
-      <MfaHeader title={info && `Welcome to ${info.name || "the app"}`} description="Sign in to continue" />
-      <MfaNotice error={error} />
-      {!options && !error && <Loader2 className="mx-auto w-6 h-6 animate-spin text-muted-foreground" />}
-      {options && (
-        <div className="space-y-4">
-          {providers.map((provider) => (
-            <Button key={provider.id} variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => withProvider(provider.id)}>
-              {provider.id === "google" && <GoogleIcon className="w-5 h-5 mr-2" />}
-              Continue with {provider.name}
-            </Button>
-          ))}
-          {(options.enable_sso_login || options.use_workspace_sso) && (
-            <Button variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => withProvider("sso")}>
-              Continue with SSO
-            </Button>
-          )}
-          {options.enable_username_password && (
-            <form onSubmit={submit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="mfa-email">Email</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-                  <Input id="mfa-email" type="email" autoComplete="email" placeholder="you@example.com" value={email}
-                    onChange={(e) => setEmail(e.target.value)} className="pl-10 h-12" required />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="mfa-password">Password</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-                  <Input id="mfa-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password}
-                    onChange={(e) => setPassword(e.target.value)} className="pl-10 h-12" required />
-                </div>
-              </div>
-              <Button type="submit" className="w-full h-12 font-medium" disabled={busy}>
-                {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Continue
-              </Button>
-            </form>
-          )}
+    <main className="min-h-screen flex items-center justify-center bg-background px-4 py-10">
+      <section className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm space-y-5">
+        <div className="text-center space-y-2">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+            <ShieldCheck className="h-7 w-7" />
+          </div>
+          <h1 className="text-2xl font-bold">Two-factor authentication</h1>
+          <p className="text-sm text-muted-foreground">
+            Add an authenticator app as an extra layer of account security.
+          </p>
         </div>
-      )}
-    </>
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        {message && (
+          <p role="status" className="rounded-lg bg-muted p-3 text-sm">
+            {message}
+          </p>
+        )}
+
+        {!user ? (
+          <div className="space-y-3 text-center">
+            <p className="text-sm text-muted-foreground">
+              Sign in to manage your security settings.
+            </p>
+            <Button asChild className="w-full">
+              <Link to="/login">Go to login</Link>
+            </Button>
+          </div>
+        ) : setup ? (
+          <div className="space-y-4">
+            <p className="text-sm">
+              1. Scan this QR code using Google Authenticator, Microsoft
+              Authenticator, or another TOTP-compatible app.
+            </p>
+            <div className="flex justify-center rounded-xl bg-white p-4">
+              <img
+                src={setup.qrCode}
+                alt="Authenticator setup QR code"
+                className="h-48 w-48"
+              />
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">
+                Or enter this setup key manually:
+              </p>
+              <code className="block break-all rounded-lg bg-muted p-3 text-sm">
+                {setup.secret}
+              </code>
+            </div>
+            <p className="text-sm">
+              2. Enter the six-digit code shown in your authenticator app.
+            </p>
+            <Input
+              value={code}
+              onChange={(event) =>
+                setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+              }
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="6-digit code"
+              maxLength={6}
+            />
+            <Button
+              className="w-full"
+              disabled={busy || code.length !== 6}
+              onClick={verifySetup}
+            >
+              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Verify and enable
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={busy}
+              onClick={() => {
+                setSetup(null);
+                setCode("");
+                setMessage("");
+              }}
+            >
+              Cancel setup
+            </Button>
+          </div>
+        ) : factor ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border p-4">
+              <p className="font-medium">Authenticator app enabled</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Your account has a verified authenticator factor.
+              </p>
+            </div>
+            <Button
+              variant="destructive"
+              className="w-full"
+              disabled={busy}
+              onClick={disableMfa}
+            >
+              Disable authenticator app
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              No authenticator app is currently connected to your account.
+            </p>
+            <Button
+              className="w-full"
+              disabled={busy}
+              onClick={beginSetup}
+            >
+              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Set up authenticator app
+            </Button>
+          </div>
+        )}
+
+        <div className="border-t border-border pt-4 text-center">
+          <Link to="/" className="text-sm text-primary hover:underline">
+            Back to Pogo
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }

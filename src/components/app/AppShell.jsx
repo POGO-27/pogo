@@ -61,7 +61,7 @@ export default function AppShell({ children }) {
   }, []);
 
   const { profile } = useProfile();
-  const chosen = profile?.modules?.length ? profile.modules : null;
+  const chosen = Array.isArray(profile?.modules) ? profile.modules : null;
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
@@ -174,6 +174,7 @@ export default function AppShell({ children }) {
             <Link
               key={item.to}
               to={item.to}
+              data-tour-nav={item.to}
               activeOptions={{ exact: item.to === "/" }}
               className="flex flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10.5px] text-muted-foreground transition-colors"
               activeProps={{ className: "text-foreground" }}

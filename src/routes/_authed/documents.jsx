@@ -1,4 +1,5 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { db } from "@/lib/db";
+import { uploadPrivateFile, createPrivateFileSignedUrl, deletePrivateFile } from "@/lib/private-files";
 
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -45,21 +46,45 @@ function DocumentsPage() {
   );
 
   const submit = async (values) => {
-    let fileUri = editing?.file_uri || null;
-    if (pendingFile) {
-      setUploading(true);
-      try {
-        const res = await db.integrations.Core.UploadPrivateFile({ file: pendingFile });
-        fileUri = res.file_uri;
-      } finally {
-        setUploading(false);
+    let uploaded = null;
+    setUploading(Boolean(pendingFile));
+
+    try {
+      if (pendingFile) uploaded = await uploadPrivateFile(pendingFile);
+
+      const fileUri = uploaded?.file_uri || editing?.file_uri || null;
+      const payload = {
+        ...values,
+        file_uri: fileUri,
+        file_name: uploaded?.file_name || editing?.file_name || null,
+        file_size: uploaded?.file_size ?? editing?.file_size ?? null,
+        file_type: uploaded?.file_type || editing?.file_type || null,
+      };
+
+      if (editing?.id) await update(editing.id, payload);
+      else await create(payload);
+
+      if (uploaded && editing?.file_uri && editing.file_uri !== uploaded.file_uri) {
+        try {
+          await deletePrivateFile(editing.file_uri);
+        } catch (cleanupError) {
+          console.error("Old document file cleanup failed:", cleanupError);
+          toast.error("Document saved, but the previous file could not be removed.");
+        }
       }
+
+      setPendingFile(null);
+      toast.success(editing ? "Document updated" : "Document saved");
+    } catch (error) {
+      if (uploaded?.file_uri) {
+        try { await deletePrivateFile(uploaded.file_uri); }
+        catch (cleanupError) { console.error("Upload cleanup failed:", cleanupError); }
+      }
+      toast.error(error?.message || "Could not save the document.");
+      throw error;
+    } finally {
+      setUploading(false);
     }
-    const payload = { ...values, file_uri: fileUri, file_name: pendingFile?.name || editing?.file_name || null };
-    if (editing?.id) await update(editing.id, payload);
-    else await create(payload);
-    setPendingFile(null);
-    toast.success(editing ? "Document updated" : "Document saved");
   };
 
   const openDoc = async (doc) => {
@@ -67,7 +92,7 @@ function DocumentsPage() {
       toast.message("This entry has no file attached.");
       return;
     }
-    const { signed_url } = await db.integrations.Core.CreateFileSignedUrl({ file_uri: doc.file_uri });
+    const { signed_url } = await createPrivateFileSignedUrl(doc.file_uri);
     window.open(signed_url, "_blank", "noopener");
   };
 
@@ -76,7 +101,7 @@ function DocumentsPage() {
       <PageHeader
         eyebrow="Personal life"
         title="Documents & warranties"
-        description="Receipts, warranties and paperwork. Files are stored privately and opened with a short-lived link."
+        description="Receipts, warranties and paperwork. Your uploaded files are private to your account."
         action={
           <Button className="rounded-full" onClick={() => { setEditing(null); setPendingFile(null); setOpen(true); }}>
             <Upload className="mr-1.5 h-4 w-4" /> Add document
@@ -134,7 +159,7 @@ function DocumentsPage() {
       )}
 
       <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <ShieldCheck className="h-3 w-3" /> Files are stored privately. Opening one creates a link that expires after five minutes.
+        <ShieldCheck className="h-3 w-3" /> Private files are limited to 10 MB. Download links expire after five minutes.
       </p>
 
       <RecordDialog
@@ -150,7 +175,7 @@ function DocumentsPage() {
       <div className="mt-3">
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[hsl(var(--sky))] px-3.5 py-2 text-[12px] font-medium">
           <Upload className="h-3.5 w-3.5" />
-          {pendingFile ? pendingFile.name : "Choose a file (stored privately)"}
+          {pendingFile ? pendingFile.name : "Choose a private file (max 10 MB)"}
           <input
             type="file"
             className="hidden"
@@ -170,9 +195,20 @@ function DocumentsPage() {
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
         title="Delete this document?"
-        description="The record is removed from your account. The stored file is no longer linked anywhere in Pogo."
+        description="This removes the document record and its uploaded file from your private storage."
         onConfirm={async () => {
+          const fileUri = confirm?.file_uri;
           await remove(confirm.id);
+          if (fileUri) {
+            try {
+              await deletePrivateFile(fileUri);
+            } catch (error) {
+              console.error("Document file cleanup failed:", error);
+              toast.error("Document deleted, but its stored file could not be removed.");
+              return;
+            }
+          }
+          setConfirm(null);
           toast.success("Document deleted");
         }}
       />

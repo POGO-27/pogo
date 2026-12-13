@@ -56,7 +56,7 @@ export const LEGAL_DOCS = [
       },
       {
         heading: "Where it is stored",
-        body: "Account records are held in the application database provided by the hosting platform, in the region configured for this app. Uploaded documents are stored in private file storage and are only reachable through short-lived signed links.",
+        body: "Account records are held in the application's Supabase database. Uploaded files are held in a private Supabase Storage bucket. Access is restricted to the authenticated account that owns each file. When a file is opened, Pogo requests a signed download link that expires after five minutes.",
       },
       {
         heading: "Access",
@@ -64,7 +64,7 @@ export const LEGAL_DOCS = [
       },
       {
         heading: "Email",
-        body: "Transactional email (verification, password reset, and any reminders you enable) is sent through the platform's email service. A hard limit of two successfully sent emails per user per calendar day applies, counted in your timezone. There is no marketing or promotional email.",
+        body: "Account registration and password reset emails are initiated through Supabase Auth and depend on its configured email delivery service. Optional Pogo reminder emails are currently disabled. Pogo does not send marketing or promotional emails. The planned limit of two emails per user per calendar day is not yet implemented.",
       },
       {
         heading: "Analytics and cookies",
@@ -122,7 +122,7 @@ export const LEGAL_DOCS = [
       },
       {
         heading: "Documents",
-        body: "Uploaded files are stored privately, but you should keep your own copies of legally important documents.",
+        body: "Uploaded files are stored in private account-restricted storage. Keep your own copies of legally important documents; Pogo is not a guaranteed document archive.",
       },
       {
         heading: "No guarantee of availability",
@@ -145,7 +145,7 @@ export const LEGAL_DOCS = [
       },
       {
         heading: "Rate limits",
-        body: "Email is limited to two successfully sent messages per user per day. Additional protective limits may apply to abuse-prone operations.",
+        body: "Pogo's optional reminder emails are currently disabled. Account-related emails may be sent through Supabase Auth. The planned limit of two emails per user per calendar day is not yet implemented. Additional protective limits may apply to abuse-prone operations.",
       },
       {
         heading: "Enforcement",

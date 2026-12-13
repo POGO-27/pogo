@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useTour } from "./TourProvider";
 import { PAGE_TIPS } from "./tourData";
 
-/** One short, page-specific tip, shown once per account and dismissible. */
+/** One short, page-specific tip, shown once per browser profile and dismissible. */
 export default function ContextualTips() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { profile } = useProfile();

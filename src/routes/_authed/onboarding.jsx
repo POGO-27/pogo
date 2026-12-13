@@ -92,7 +92,8 @@ function OnboardingPage() {
           .map((key) => [key, profile[key] ?? current[key]]),
       ),
       full_name: profile.full_name || user?.full_name || "",
-      modules: profile.modules?.length ? profile.modules : ALL_MODULE_LABELS,
+      notify_push: false,
+      modules: Array.isArray(profile.modules) ? profile.modules : ALL_MODULE_LABELS,
     }));
     setStep(Math.min(Math.max(profile.onboarding_step || 0, 0), TOTAL - 1));
   }, [profile, user?.full_name]);
@@ -148,12 +149,16 @@ function OnboardingPage() {
   }, [step, entered, typing, form.full_name, reacted]);
 
   const persist = async (patch) => {
-    const payload = { ...patch };
+    const payload = { ...patch, notify_push: false };
     if (!String(payload.full_name || "").trim()) delete payload.full_name;
+
     try {
+      if (!profile?.id) throw new Error("Profile is not ready");
       await save(payload);
+      return true;
     } catch {
-      toast.error("Pogo could not save that just now. Your answers are still here.");
+      toast.error("Pogo could not save your changes. Please try again.");
+      return false;
     }
   };
 
@@ -162,46 +167,93 @@ function OnboardingPage() {
       setError("A name helps me greet you properly.");
       return;
     }
+
     setError("");
     const nextStep = Math.min(step + 1, TOTAL - 1);
     setSaving(true);
-    await persist({ ...form, onboarding_step: nextStep, onboarding_dismissed: false });
-    setSaving(false);
-    setDirection(1);
-    setStep(nextStep);
+    try {
+      const saved = await persist({
+        ...form,
+        onboarding_step: nextStep,
+        onboarding_dismissed: false,
+      });
+      if (saved) {
+        setDirection(1);
+        setStep(nextStep);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const goBack = () => {
-    if (step === 0) return;
-    setDirection(-1);
-    setStep(step - 1);
-    persist({ ...form, onboarding_step: Math.max(step - 1, 0) });
+  const goBack = async () => {
+    if (step === 0 || saving) return;
+
+    const previousStep = Math.max(step - 1, 0);
+    setSaving(true);
+    try {
+      const saved = await persist({ ...form, onboarding_step: previousStep });
+      if (saved) {
+        setDirection(-1);
+        setStep(previousStep);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const jumpTo = (index) => {
-    if (index >= step) return;
-    setDirection(-1);
-    setStep(index);
+  const jumpTo = async (index) => {
+    if (index >= step || index < 0 || saving) return;
+
+    setSaving(true);
+    try {
+      const saved = await persist({ ...form, onboarding_step: index });
+      if (saved) {
+        setDirection(-1);
+        setStep(index);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const finish = async () => {
+    if (saving) return;
+
     setSaving(true);
-    await persist({
-      ...form,
-      onboarding_completed: true,
-      onboarding_step: TOTAL,
-      onboarding_dismissed: false,
-      tutorial_completed: false,
-      tour_step: 0,
-    });
-    setSaving(false);
-    toast.success("You're all set. Pogo is ready when you are.");
-    navigate({ to: "/" });
+    try {
+      const saved = await persist({
+        ...form,
+        onboarding_completed: true,
+        onboarding_step: TOTAL,
+        onboarding_dismissed: false,
+        tutorial_completed: false,
+        tour_step: 0,
+      });
+
+      if (!saved) return;
+
+      toast.success("You're all set. Pogo is ready when you are.");
+      navigate({ to: "/" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const exit = async () => {
-    await persist({ ...form, onboarding_step: step, onboarding_dismissed: true });
-    navigate({ to: "/" });
+    if (saving) return;
+
+    setSaving(true);
+    try {
+      const saved = await persist({
+        ...form,
+        onboarding_step: step,
+        onboarding_dismissed: true,
+      });
+      if (saved) navigate({ to: "/" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const primary = () => (step === TOTAL - 1 ? finish() : goNext());

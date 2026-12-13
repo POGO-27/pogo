@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { db } from "@/lib/db";
 
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -59,11 +59,13 @@ function HabitsPage() {
     const key = dayKey(day);
     const existing = logs.find((l) => l.habit_id === habit.id && l.date === key);
     if (existing) {
-      await import("@/api/base44Client").then(({ base44 }) => db.entities.HabitLog.delete(existing.id));
+      await db.entities.HabitLog.delete(existing.id);
     } else {
-      await import("@/api/base44Client").then(({ base44 }) =>
-        db.entities.HabitLog.create({ habit_id: habit.id, date: key, done: true }),
-      );
+      await db.entities.HabitLog.create({
+        habit_id: habit.id,
+        date: key,
+        done: true,
+      });
       toast.success("Logged. Pogo wags his tail.");
     }
     reloadLogs();

@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { db } from "@/lib/db";
 
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { getEmailUsage, sendAppEmail, exportMyData, deleteMyAccountData } from "@/lib/server-fns";
+import { getEmailUsage, sendAppEmail, exportMyData } from "@/lib/server-fns";
+import { getSupabase } from "@/lib/supabase";
 import { LEGAL_DOCS } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
@@ -234,8 +235,8 @@ function SettingsPage() {
             <Row label="Email notifications" hint="Capped at two emails per day, per user">
               <Switch checked={profile.notify_email !== false} onCheckedChange={(v) => set({ notify_email: v })} />
             </Row>
-            <Row label="Browser push" hint="Requires installing Pogo as an app and granting permission">
-              <Switch checked={!!profile.notify_push} onCheckedChange={(v) => set({ notify_push: v })} />
+            <Row label="Browser push" hint="Not configured yet. Push delivery will be enabled when Pogo's push service is ready.">
+              <Switch checked={false} disabled />
             </Row>
             <Row label="Daily summary" hint="One email with the day ahead, if allowance remains">
               <Switch checked={!!profile.daily_summary} onCheckedChange={(v) => set({ daily_summary: v })} />
@@ -345,7 +346,7 @@ function SettingsPage() {
             hint="Choose what appears in your navigation. Every page stays reachable by its own link."
           >
             <ModulePicker
-              value={profile.modules?.length ? profile.modules : ALL_MODULE_LABELS}
+              value={Array.isArray(profile.modules) ? profile.modules : ALL_MODULE_LABELS}
               onChange={(modules) => save({ modules })}
             />
           </Section>
@@ -394,9 +395,9 @@ function SettingsPage() {
             </Button>
           </Section>
 
-          <Section title="Delete your account data" hint="Removes every task, note, list and file record saved in Pogo. This cannot be undone. Your login itself is managed by the platform and is closed when you ask for account deletion from the login screen.">
+          <Section title="Delete your Pogo account" hint="Permanently deletes your Pogo account, all your planner records, and all uploaded files. This cannot be undone. If you use an authenticator app, you will need to verify your identity before deletion.">
             <Button variant="destructive" className="rounded-full" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="mr-1.5 h-4 w-4" /> Delete my data
+              <Trash2 className="mr-1.5 h-4 w-4" /> Delete my account
             </Button>
           </Section>
         </div>
@@ -407,8 +408,8 @@ function SettingsPage() {
           <Section title="Connected services" hint="Pogo deliberately keeps its surface small. Here is exactly what is connected today.">
             <ul className="divide-y divide-border/60">
               {[
-                { name: "Email delivery", status: "Active", note: "Transactional email through the hosting platform, capped at two per day." },
-                { name: "Private file storage", status: "Active", note: "Documents and attachments open through short-lived signed links." },
+                { name: "App email delivery", status: "Not configured", note: "Transactional email provider and backend sending service are not configured yet." },
+                { name: "Private file storage", status: "Active", note: "Files are stored in a private Supabase bucket. Access is restricted to the owning user, with signed download links." },
                 { name: "Browser push notifications", status: "Not configured", note: "Needs an installed app and push credentials before it can be enabled." },
                 { name: "Calendar sync", status: "Not connected", note: "Events live inside Pogo only." },
                 { name: "Payments", status: "Not connected", note: "Pogo never processes payments." },
@@ -467,13 +468,73 @@ function SettingsPage() {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Delete all your Pogo data?"
-        description="Every record you created in Pogo is removed. This cannot be undone."
-        confirmLabel="Delete everything"
+        title="Permanently delete your Pogo account?"
+        description="Your Pogo account, all planner records, and all uploaded files will be permanently deleted. You will be signed out. This action cannot be undone."
+        confirmLabel="Delete my account"
         onConfirm={async () => {
-          await deleteMyAccountData({ data: { confirm: "DELETE" } });
-          toast.success("Your data has been deleted");
-          await logout();
+          try {
+            const supabase = getSupabase();
+            const { data: sessionData, error: sessionError } =
+              await supabase.auth.getSession();
+
+            if (sessionError) throw sessionError;
+
+            const session = sessionData.session;
+            if (!session?.access_token) {
+              throw new Error("Your session has expired. Please sign in again.");
+            }
+
+            const { data, error } = await supabase.functions.invoke(
+              "delete-account",
+              {
+                body: {},
+                headers: {
+                  Authorization: `Bearer ${session.access_token}`,
+                },
+              },
+            );
+
+            if (error) {
+              let responseBody = null;
+
+              try {
+                if (error.context?.clone) {
+                  responseBody = await error.context.clone().json();
+                }
+              } catch {
+                // The response may not contain JSON.
+              }
+
+              if (responseBody?.code === "MFA_REQUIRED") {
+                setConfirmDelete(false);
+                window.location.replace(
+                  `/mfa/verify?returnTo=${encodeURIComponent("/settings")}`,
+                );
+                return;
+              }
+
+              throw new Error(
+                responseBody?.error ||
+                  error.message ||
+                  "Account deletion failed.",
+              );
+            }
+
+            if (data?.success !== true) {
+              throw new Error(
+                data?.error || "The server did not confirm account deletion.",
+              );
+            }
+
+            toast.success("Your Pogo account has been deleted.");
+            window.location.replace("/login");
+          } catch (error) {
+            console.error("Account deletion failed:", error);
+            toast.error(
+              error?.message || "Account deletion failed. Please try again.",
+            );
+            return false;
+          }
         }}
       />
     </div>

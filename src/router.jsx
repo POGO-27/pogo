@@ -9,6 +9,7 @@ export function getRouter() {
   const queryClient = createQueryClient();
   const router = createRouter({
     routeTree,
+    basepath: "/pogo",
     context: { queryClient },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
@@ -16,7 +17,7 @@ export function getRouter() {
     defaultNotFoundComponent: () => <NotFound />,
     scrollRestoration: true,
   });
-  // Provides QueryClientProvider and ships queries fetched during SSR to the browser cache.
+
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;
 }

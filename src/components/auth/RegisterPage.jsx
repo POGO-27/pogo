@@ -1,7 +1,7 @@
-import { Lock, Mail, UserPlus } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthError, AuthLink, GoogleButton, OrDivider, SubmitButton } from "@/components/auth/parts";
+import { AuthError, AuthLink, SubmitButton } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabase } from "@/lib/supabase";
@@ -29,12 +29,13 @@ export function RegisterPage() {
     }
     setBusy(true);
     try {
+      const appUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+      const emailRedirectTo = new URL("login", appUrl).toString();
+
       const { error } = await getSupabase().auth.signUp({
         email: email.trim(),
         password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/login`,
-        },
+        options: { emailRedirectTo },
       });
       if (error) throw error;
       setSent(true);
@@ -60,8 +61,6 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title="Create your account" subtitle="Sign up to get started">
-      <GoogleButton returnTo={returnTo} onError={setError} />
-      <OrDivider />
       <AuthError>{error}</AuthError>
       <form onSubmit={register} className="space-y-4">
         <div className="space-y-2">

@@ -1,30 +1,7 @@
-import { useState } from "react";
 import { BellRing, Mail, MessageCircle } from "lucide-react";
 import { ToggleRow, StepHeading } from "../StepBits";
 
 export default function NotificationsStep({ form, onChange }) {
-  const [pushNote, setPushNote] = useState("");
-
-  const askForPush = async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) {
-      setPushNote("This browser does not support notifications. Everything still arrives in-app.");
-      return;
-    }
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission === "granted") {
-        onChange({ notify_push: true });
-        setPushNote("Permission granted. Browser notifications are saved as your preference.");
-      } else if (permission === "denied") {
-        setPushNote("Your browser blocked notifications. You can allow them again in its site settings.");
-      } else {
-        setPushNote("No change. You can decide later.");
-      }
-    } catch {
-      setPushNote("The browser could not ask for permission right now.");
-    }
-  };
-
   return (
     <div>
       <StepHeading
@@ -43,26 +20,21 @@ export default function NotificationsStep({ form, onChange }) {
 
         <ToggleRow
           label="Browser notifications"
-          hint="A gentle alert on this device. Nothing is sent until you allow it, and delivery depends on your browser."
-          checked={!!form.notify_push}
-          onCheckedChange={(value) => onChange({ notify_push: value })}
+          hint="Browser push delivery is not configured yet. This option will become available when Pogo's push service is ready."
+          checked={false}
+          onCheckedChange={() => {}}
+          disabled
           action={
-            <div>
-              <button
-                type="button"
-                onClick={askForPush}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--sky))] px-3 py-1.5 text-[11.5px] font-medium text-[hsl(var(--accent-foreground))] transition hover:brightness-95"
-              >
-                <BellRing className="h-3.5 w-3.5" /> Allow browser notifications
-              </button>
-              {pushNote ? <p className="mt-1.5 text-[10.5px] text-muted-foreground">{pushNote}</p> : null}
-            </div>
+            <p className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+              <BellRing className="h-3.5 w-3.5" />
+              Coming later — no browser permission is needed now.
+            </p>
           }
         />
 
         <ToggleRow
           label="Email notifications"
-          hint="Up to two emails per day, per account. When the allowance is used, everything continues in-app."
+          hint="Up to two successfully sent emails per user per local calendar day. When the allowance is used, everything continues in-app."
           checked={form.notify_email !== false}
           onCheckedChange={(value) => onChange({ notify_email: value })}
           action={
@@ -92,10 +64,12 @@ export default function NotificationsStep({ form, onChange }) {
 
       <div className="mt-4 grid gap-2 rounded-2xl bg-[hsl(var(--sky))]/60 p-3.5 sm:grid-cols-2">
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
-          <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> In-app messages carry everything that matters.
+          <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          In-app messages carry everything that matters.
         </p>
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
-          <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Email is capped at two successful sends per calendar day.
+          <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          Email is subject to the two-successful-sends-per-day limit.
         </p>
       </div>
     </div>

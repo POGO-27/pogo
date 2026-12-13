@@ -7,7 +7,7 @@ export default function NameStep({ name, onChange, error }) {
       <StepHeading
         eyebrow="About you"
         title="First, what should I call you?"
-        description="Pogo uses it for greetings and the odd bit of encouragement. Nothing else."
+        description="Pogo uses your name for greetings and encouragement. You can change it any time in Settings."
       />
 
       <div className="mt-5 max-w-sm">
@@ -32,7 +32,7 @@ export default function NameStep({ name, onChange, error }) {
       <div className="mt-5 flex items-center gap-2 rounded-2xl bg-[hsl(var(--sky))]/70 px-3.5 py-2.5">
         <span className="text-[16px] leading-none">🐾</span>
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-          This name stays on this device account. You can change it any time in Settings.
+          Your name is saved to your Pogo account. You can change it any time in Settings.
         </p>
       </div>
     </div>

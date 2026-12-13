@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { db } from "@/lib/db";
 
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -87,9 +87,11 @@ function ProjectsPage() {
 
   const addTask = async () => {
     if (!newTask.trim() || !activeProject) return;
-    await import("@/api/base44Client").then(({ base44 }) =>
-      db.entities.Task.create({ title: newTask.trim(), project_id: activeProject.id, status: "todo" }),
-    );
+    await db.entities.Task.create({
+      title: newTask.trim(),
+      project_id: activeProject.id,
+      status: "todo",
+    });
     setNewTask("");
     reloadTasks();
   };
@@ -255,8 +257,9 @@ function ProjectsPage() {
                     <li key={t.id} className="flex items-center gap-2">
                       <button
                         onClick={async () => {
-                          const { base44 } = await import("@/api/base44Client");
-                          await db.entities.Task.update(t.id, { status: t.status === "done" ? "todo" : "done" });
+                          await db.entities.Task.update(t.id, {
+                            status: t.status === "done" ? "todo" : "done",
+                          });
                           reloadTasks();
                         }}
                         className={cn(
@@ -270,7 +273,6 @@ function ProjectsPage() {
                       <span className={cn("flex-1 text-[12.5px]", t.status === "done" && "strike-through text-muted-foreground")}>{t.title}</span>
                       <button
                         onClick={async () => {
-                          const { base44 } = await import("@/api/base44Client");
                           await db.entities.Task.delete(t.id);
                           reloadTasks();
                         }}

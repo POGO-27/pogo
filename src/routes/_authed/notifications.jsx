@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { db } from "@/lib/db";
 
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -63,7 +63,7 @@ function NotificationsPage() {
       const keys = new Set((existing?.items ?? existing ?? []).map((n) => n.dedupe_key).filter(Boolean));
       const toCreate = [];
 
-      (tasks?.items ?? []).forEach((t) => {
+      (tasks ?? []).forEach((t) => {
         if (!t.due_date) return;
         const left = daysUntil(t.due_date);
         if (left !== null && left <= 0) {
@@ -79,7 +79,7 @@ function NotificationsPage() {
         }
       });
 
-      (bills?.items ?? []).forEach((b) => {
+      (bills ?? []).forEach((b) => {
         const left = daysUntil(b.due_date);
         if (left !== null && left <= (b.reminder_days ?? 3)) {
           const key = `bill-${b.id}-${today}`;

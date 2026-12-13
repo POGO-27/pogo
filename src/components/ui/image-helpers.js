@@ -1,10 +1,6 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
-const MEDIA_HOST = import.meta.env?.VITE_BASE44_MEDIA_HOST
 const WIX_MEDIA_HOSTS = {
   "media.db.com": "/images/public/",
   "static.wixstatic.com": "/media/",
-  ...(MEDIA_HOST && { [MEDIA_HOST]: "/images/public/" }),
 }
 
 export const DEFAULT_TRANSFORM_WIDTH = 1024
