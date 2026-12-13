@@ -1,0 +1,73 @@
+{
+  "name": "AppNotification",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "task",
+        "meeting",
+        "shopping",
+        "habit",
+        "goal",
+        "bill",
+        "birthday",
+        "travel",
+        "security",
+        "account",
+        "system"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "pink",
+        "yellow",
+        "red",
+        "pink",
+        "blue",
+        "red",
+        "gray",
+        "gray"
+      ],
+      "default": "system"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    },
+    "snoozed_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "link": {
+      "type": "string"
+    },
+    "dedupe_key": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

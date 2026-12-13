@@ -1,0 +1,323 @@
+/* Pogo — articulated character rig.
+   Every part is a real SVG group animated on transform/opacity only (60fps friendly).
+   States are applied as .pogo-<state> on .pogo-stage and override the idle loops. */
+
+.pogo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  --pogo-cream: #fbf2e2;
+  --pogo-cream-deep: #f2e3cc;
+  --pogo-paper: #fffbf3;
+  --pogo-blue: #cfe4f7;
+  --pogo-blue-soft: #e4f1fc;
+  --pogo-ink: #2b3339;
+}
+
+.pogo-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.pogo-frame::before {
+  content: "";
+  position: absolute;
+  inset: 20% 14% 8%;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, hsl(var(--sky-strong) / 0.5), transparent 74%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+.pogo-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pogo-svg g {
+  transform-box: fill-box;
+  will-change: transform;
+}
+
+/* ---------- idle life ---------- */
+.pogo-float {
+  transform-origin: 50% 92%;
+  animation: pogo-rig-float 5.4s ease-in-out infinite;
+}
+
+.pogo-shadow {
+  transform-origin: center;
+  animation: pogo-shadow 5.4s ease-in-out infinite;
+}
+
+.pogo-head {
+  transform-origin: 50% 88%;
+  animation: pogo-head-bob 5.4s ease-in-out infinite;
+}
+
+.pogo-ear-l {
+  transform-origin: 70% 18%;
+  animation: pogo-ear 5.6s ease-in-out infinite;
+}
+
+.pogo-ear-r {
+  transform-origin: 30% 18%;
+  animation: pogo-ear 5.6s ease-in-out infinite reverse;
+}
+
+.pogo-eye {
+  transform-origin: center;
+  animation: pogo-blink 6.2s ease-in-out infinite;
+}
+
+.pogo-tail {
+  transform-origin: 18% 88%;
+  animation: pogo-tail-sway 4.4s ease-in-out infinite;
+}
+
+.pogo-leg {
+  transform-origin: 50% 6%;
+}
+
+/* ---------- walking ---------- */
+.pogo-walk .pogo-float {
+  animation: pogo-walk-bob 0.72s ease-in-out infinite;
+}
+.pogo-walk .pogo-leg-l {
+  animation: pogo-step 0.72s ease-in-out infinite;
+}
+.pogo-walk .pogo-leg-r {
+  animation: pogo-step 0.72s ease-in-out infinite reverse;
+}
+.pogo-walk .pogo-tail {
+  animation: pogo-tail-wag 0.5s ease-in-out infinite;
+}
+.pogo-walk .pogo-ear-l,
+.pogo-walk .pogo-ear-r {
+  animation: pogo-ear 0.72s ease-in-out infinite;
+}
+
+/* ---------- running ---------- */
+.pogo-run .pogo-float {
+  animation: pogo-run-bob 0.44s ease-in-out infinite;
+}
+.pogo-run .pogo-leg-l {
+  animation: pogo-step 0.44s ease-in-out infinite;
+}
+.pogo-run .pogo-leg-r {
+  animation: pogo-step 0.44s ease-in-out infinite reverse;
+}
+.pogo-run .pogo-tail {
+  animation: pogo-tail-wag 0.26s ease-in-out infinite;
+}
+.pogo-run .pogo-head {
+  animation: pogo-head-tilt 1.6s ease-in-out infinite;
+}
+
+/* ---------- greeting ---------- */
+.pogo-wave .pogo-leg-r {
+  animation: pogo-wave 1.15s ease-in-out infinite;
+}
+.pogo-wave .pogo-tail {
+  animation: pogo-tail-wag 0.36s ease-in-out infinite;
+}
+.pogo-wave .pogo-head {
+  animation: pogo-head-tilt 2.6s ease-in-out infinite;
+}
+
+/* ---------- progress ---------- */
+.pogo-jump .pogo-float {
+  animation: pogo-jump 1.5s cubic-bezier(0.3, 0.8, 0.3, 1) infinite;
+}
+.pogo-jump .pogo-tail {
+  animation: pogo-tail-wag 0.3s ease-in-out infinite;
+}
+.pogo-spin .pogo-float {
+  animation: pogo-spin 1.5s ease-in-out infinite;
+}
+.pogo-celebrate .pogo-float {
+  animation: pogo-hop 0.86s cubic-bezier(0.3, 0.8, 0.3, 1) infinite;
+}
+.pogo-celebrate .pogo-tail {
+  animation: pogo-tail-wag 0.24s ease-in-out infinite;
+}
+.pogo-celebrate .pogo-ear-l,
+.pogo-celebrate .pogo-ear-r {
+  animation: pogo-ear 0.86s ease-in-out infinite;
+}
+
+/* ---------- resting ---------- */
+.pogo-sleep .pogo-eye {
+  animation: none;
+  transform: scaleY(0.08);
+}
+.pogo-sleep .pogo-float {
+  animation: pogo-rig-breathe 5.4s ease-in-out infinite;
+}
+.pogo-sleep .pogo-head {
+  animation: pogo-head-droop 5.4s ease-in-out infinite;
+}
+.pogo-sleep .pogo-tail {
+  animation: pogo-tail-sway 7s ease-in-out infinite;
+}
+.pogo-sleep .pogo-zzz {
+  animation: pogo-zzz 3.2s ease-in-out infinite;
+}
+.pogo-sit .pogo-leg {
+  transform: scaleY(0.58) translateY(6px);
+}
+.pogo-sit .pogo-float {
+  animation: pogo-rig-breathe 5.8s ease-in-out infinite;
+}
+
+/* ---------- attention ---------- */
+.pogo-look .pogo-head {
+  animation: pogo-head-look 5.2s ease-in-out infinite;
+}
+.pogo-tilt .pogo-head {
+  transform: rotate(-11deg);
+  animation: pogo-head-question 3.4s ease-in-out infinite;
+}
+.pogo-point .pogo-leg-r {
+  transform: rotate(-64deg) translateY(-2px);
+  animation: pogo-point 2.4s ease-in-out infinite;
+}
+.pogo-point .pogo-head {
+  animation: pogo-head-tilt 3.6s ease-in-out infinite;
+}
+.pogo-wag .pogo-tail {
+  animation: pogo-tail-wag 0.3s ease-in-out infinite;
+}
+
+/* ---------- keyframes ---------- */
+@keyframes pogo-rig-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-0.8deg); }
+}
+
+@keyframes pogo-rig-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 1.028); }
+}
+
+@keyframes pogo-shadow {
+  0%, 100% { transform: scale(1); opacity: 0.1; }
+  50% { transform: scale(0.92); opacity: 0.07; }
+}
+
+@keyframes pogo-head-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(0.6deg); }
+}
+
+@keyframes pogo-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  93%, 96% { transform: scaleY(0.08); }
+}
+
+@keyframes pogo-ear {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-5deg); }
+}
+
+@keyframes pogo-tail-sway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes pogo-tail-wag {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(16deg); }
+}
+
+@keyframes pogo-step {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes pogo-walk-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-5px) rotate(1.5deg); }
+}
+
+@keyframes pogo-run-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-9px) rotate(3deg); }
+}
+
+@keyframes pogo-wave {
+  0%, 100% { transform: rotate(-58deg); }
+  50% { transform: rotate(-88deg); }
+}
+
+@keyframes pogo-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-14px) scale(0.98, 1.03); }
+  55% { transform: translateY(0) scale(1.03, 0.97); }
+  70% { transform: translateY(-5px) scale(1, 1); }
+}
+
+@keyframes pogo-jump {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(2px) scale(1.04, 0.94); }
+  45% { transform: translateY(-26px) scale(0.97, 1.05); }
+  72% { transform: translateY(0) scale(1.03, 0.96); }
+}
+
+@keyframes pogo-spin {
+  0%, 12% { transform: rotate(0deg) scale(1); }
+  82% { transform: rotate(360deg) scale(1.03); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes pogo-head-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-6deg); }
+}
+
+@keyframes pogo-head-look {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  22% { transform: rotate(-7deg) translateX(-2px); }
+  55% { transform: rotate(7deg) translateX(2px); }
+  78% { transform: rotate(2deg) translateX(0); }
+}
+
+@keyframes pogo-head-question {
+  0%, 100% { transform: rotate(-11deg); }
+  50% { transform: rotate(-5deg); }
+}
+
+@keyframes pogo-head-droop {
+  0%, 100% { transform: translateY(2px) rotate(3deg); }
+  50% { transform: translateY(4px) rotate(4deg); }
+}
+
+@keyframes pogo-point {
+  0%, 100% { transform: rotate(-64deg) translateY(-2px); }
+  50% { transform: rotate(-72deg) translateY(-4px); }
+}
+
+@keyframes pogo-zzz {
+  0% { opacity: 0; transform: translateY(6px); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+
+/* ---------- opt-outs: reduced motion, user setting, hidden mascot ---------- */
+html[data-reduce-motion="true"] .pogo-svg *,
+html[data-pogo-motion="off"] .pogo-svg * {
+  animation: none !important;
+}
+
+html[data-pogo-motion="off"] .pogo-frame::before {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pogo-svg * {
+    animation: none !important;
+  }
+}

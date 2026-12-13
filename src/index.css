@@ -1,0 +1,262 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 42 45% 95%;
+    --foreground: 207 9% 23%;
+    --card: 0 0% 100%;
+    --card-foreground: 207 9% 23%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 207 9% 23%;
+    --primary: 205 35% 30%;
+    --primary-foreground: 42 45% 97%;
+    --secondary: 45 33% 92%;
+    --secondary-foreground: 207 9% 23%;
+    --muted: 45 30% 93%;
+    --muted-foreground: 210 4% 48%;
+    --accent: 200 63% 94%;
+    --accent-foreground: 205 35% 30%;
+    --destructive: 0 62% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 44 24% 90%;
+    --input: 44 22% 88%;
+    --ring: 203 45% 62%;
+    --radius: 1rem;
+
+    --sky: 200 63% 94%;
+    --sky-strong: 203 63% 86%;
+    --sky-muted: 205 47% 70%;
+    --sage: 140 25% 89%;
+    --sidebar: 45 33% 92%;
+    --sidebar-foreground: 207 9% 23%;
+    --sidebar-accent: 200 63% 94%;
+    --sidebar-border: 44 24% 87%;
+
+    --chart-1: 205 40% 55%;
+    --chart-2: 152 30% 62%;
+    --chart-3: 38 55% 68%;
+    --chart-4: 268 25% 68%;
+    --chart-5: 12 55% 68%;
+
+    --font-heading: "Fraunces", Georgia, serif;
+    --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Fraunces", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --shadow-soft: 0 1px 2px rgba(52, 58, 64, 0.04), 0 12px 32px -18px rgba(52, 58, 64, 0.22);
+    --shadow-float: 0 2px 6px rgba(52, 58, 64, 0.05), 0 24px 48px -28px rgba(52, 58, 64, 0.3);
+  }
+
+  .dark {
+    --background: 210 30% 8%;
+    --foreground: 40 22% 93%;
+    --card: 210 26% 12%;
+    --card-foreground: 40 22% 93%;
+    --popover: 210 26% 13%;
+    --popover-foreground: 40 22% 93%;
+    --primary: 203 55% 78%;
+    --primary-foreground: 210 34% 10%;
+    --secondary: 210 22% 17%;
+    --secondary-foreground: 40 22% 93%;
+    --muted: 210 20% 16%;
+    --muted-foreground: 210 10% 65%;
+    --accent: 205 32% 22%;
+    --accent-foreground: 200 60% 88%;
+    --destructive: 0 55% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 18% 21%;
+    --input: 210 18% 23%;
+    --ring: 203 50% 62%;
+
+    --sky: 205 32% 22%;
+    --sky-strong: 205 34% 30%;
+    --sky-muted: 205 42% 62%;
+    --sage: 150 18% 22%;
+    --sidebar: 210 28% 10%;
+    --sidebar-foreground: 40 22% 93%;
+    --sidebar-accent: 205 32% 20%;
+    --sidebar-border: 210 18% 18%;
+
+    --chart-1: 203 55% 70%;
+    --chart-2: 152 34% 60%;
+    --chart-3: 38 55% 66%;
+    --chart-4: 268 38% 72%;
+    --chart-5: 12 60% 70%;
+
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+    --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.35), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+    font-feature-settings: "ss01" 1;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-heading tracking-[-0.015em];
+    font-weight: 500;
+  }
+
+  ::selection {
+    background: hsl(var(--sky-strong));
+    color: hsl(var(--foreground));
+  }
+
+  *:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Clear glass, in the iOS sense: a thin translucent sheet with a light
+     specular edge, never a frosted grey slab. */
+  .glass {
+    background:
+      linear-gradient(152deg, hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0) 48%),
+      color-mix(in srgb, hsl(var(--card)) 62%, transparent);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid color-mix(in srgb, hsl(0 0% 100%) 62%, hsl(var(--border)) 38%);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.55), var(--shadow-soft);
+  }
+
+  .glass-panel {
+    background:
+      linear-gradient(152deg, hsl(0 0% 100% / 0.34), hsl(0 0% 100% / 0) 52%),
+      color-mix(in srgb, hsl(var(--card)) 54%, transparent);
+    backdrop-filter: blur(38px) saturate(190%);
+    -webkit-backdrop-filter: blur(38px) saturate(190%);
+    border: 1px solid color-mix(in srgb, hsl(0 0% 100%) 58%, hsl(var(--border)) 42%);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5), var(--shadow-float);
+  }
+
+  .dark .glass {
+    background:
+      linear-gradient(152deg, hsl(0 0% 100% / 0.07), hsl(0 0% 100% / 0) 48%),
+      color-mix(in srgb, hsl(var(--card)) 62%, transparent);
+    border-color: color-mix(in srgb, hsl(0 0% 100%) 13%, hsl(var(--border)) 87%);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.1), var(--shadow-soft);
+  }
+
+  .dark .glass-panel {
+    background:
+      linear-gradient(152deg, hsl(0 0% 100% / 0.06), hsl(0 0% 100% / 0) 52%),
+      color-mix(in srgb, hsl(var(--card)) 54%, transparent);
+    border-color: color-mix(in srgb, hsl(0 0% 100%) 11%, hsl(var(--border)) 89%);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.09), var(--shadow-float);
+  }
+
+  .surface {
+    @apply bg-card border border-border/70 rounded-3xl;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .hairline {
+    @apply border-border/60;
+  }
+
+  .app-ambient {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .app-ambient::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(60rem 40rem at 88% -12%, hsl(var(--sky) / 0.85), transparent 60%),
+      radial-gradient(48rem 32rem at -10% 105%, hsl(var(--sage) / 0.8), transparent 62%),
+      hsl(var(--background));
+    pointer-events: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .lift {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  }
+
+  .strike-through {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: hsl(var(--muted-foreground) / 0.6);
+  }
+}
+
+@layer utilities {
+  @keyframes pogo-float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(-1.2deg); }
+  }
+
+  @keyframes pogo-breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.025); }
+  }
+
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pop-in {
+    0% { opacity: 0; transform: scale(0.94); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes soft-pulse {
+    0%, 100% { opacity: 0.55; transform: scale(1); }
+    50% { opacity: 0.9; transform: scale(1.06); }
+  }
+
+  .animate-pogo-float { animation: pogo-float 6s ease-in-out infinite; }
+  .animate-pogo-breathe { animation: pogo-breathe 4.5s ease-in-out infinite; }
+  .animate-rise-in { animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .animate-pop-in { animation: pop-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .animate-soft-pulse { animation: soft-pulse 3.5s ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* The mascot follows the account setting everywhere, without every screen
+   having to remember to pass a prop. */
+html[data-hide-pogo="true"] .pogo {
+  display: none !important;
+}

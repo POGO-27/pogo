@@ -1,0 +1,249 @@
+{
+  "name": "Profile",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string"
+    },
+    "timezone": {
+      "type": "string",
+      "default": "UTC"
+    },
+    "week_start": {
+      "type": "string",
+      "enum": [
+        "monday",
+        "sunday"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "default": "monday"
+    },
+    "time_format": {
+      "type": "string",
+      "enum": [
+        "12h",
+        "24h"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "default": "12h"
+    },
+    "date_format": {
+      "type": "string",
+      "enum": [
+        "mdy",
+        "dmy",
+        "ymd"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "mdy"
+    },
+    "calendar_view": {
+      "type": "string",
+      "enum": [
+        "month",
+        "week",
+        "agenda"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "month"
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dashboard_hidden": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "wake_time": {
+      "type": "string",
+      "default": "07:00"
+    },
+    "sleep_time": {
+      "type": "string",
+      "default": "23:00"
+    },
+    "work_start": {
+      "type": "string",
+      "default": "09:00"
+    },
+    "work_end": {
+      "type": "string",
+      "default": "17:00"
+    },
+    "productivity_time": {
+      "type": "string",
+      "enum": [
+        "morning",
+        "afternoon",
+        "evening"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "purple"
+      ],
+      "default": "morning"
+    },
+    "planning_time": {
+      "type": "string",
+      "default": "08:00"
+    },
+    "reminder_style": {
+      "type": "string",
+      "enum": [
+        "quiet",
+        "balanced",
+        "frequent"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow"
+      ],
+      "default": "balanced"
+    },
+    "weekly_planning": {
+      "type": "string",
+      "enum": [
+        "sunday",
+        "monday",
+        "none"
+      ],
+      "enumColors": [
+        "blue",
+        "blue",
+        "gray"
+      ],
+      "default": "sunday"
+    },
+    "focus_minutes": {
+      "type": "number",
+      "default": 25
+    },
+    "break_minutes": {
+      "type": "number",
+      "default": 5
+    },
+    "long_break_minutes": {
+      "type": "number",
+      "default": 20
+    },
+    "onboarding_completed": {
+      "type": "boolean",
+      "default": false
+    },
+    "onboarding_step": {
+      "type": "number",
+      "default": 0
+    },
+    "onboarding_dismissed": {
+      "type": "boolean",
+      "default": false
+    },
+    "tutorial_completed": {
+      "type": "boolean",
+      "default": false
+    },
+    "tour_step": {
+      "type": "number",
+      "default": 0
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "light",
+        "dark",
+        "system"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple"
+      ],
+      "default": "light"
+    },
+    "reduce_motion": {
+      "type": "boolean",
+      "default": false
+    },
+    "hide_pogo": {
+      "type": "boolean",
+      "default": false
+    },
+    "pogo_animations": {
+      "type": "boolean",
+      "default": true
+    },
+    "contextual_tips": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_inapp": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_email": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_push": {
+      "type": "boolean",
+      "default": false
+    },
+    "daily_summary": {
+      "type": "boolean",
+      "default": false
+    },
+    "weekly_summary": {
+      "type": "boolean",
+      "default": false
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "remember_me": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "full_name"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

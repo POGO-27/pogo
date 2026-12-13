@@ -1,0 +1,55 @@
+{
+  "name": "ShoppingList",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "store": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "shopping",
+        "groceries"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ],
+      "default": "groceries"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "budget": {
+      "type": "number"
+    },
+    "is_template": {
+      "type": "boolean",
+      "default": false
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
