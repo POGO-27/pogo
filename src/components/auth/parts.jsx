@@ -2,10 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GoogleIcon } from "./GoogleIcon";
-import { signInWithProvider } from "@/lib/authMfaFlow";
+import { getSupabase } from "@/lib/supabase";
 import { returnToSearch } from "@/lib/authReturnTo";
-
-// Small pieces the auth pages share.
 
 export function AuthError({ children }) {
   if (!children) return null;
@@ -24,9 +22,7 @@ export function SubmitButton({ busy, busyLabel, children, ...props }) {
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           {busyLabel}
         </>
-      ) : (
-        children
-      )}
+      ) : children}
     </Button>
   );
 }
@@ -37,7 +33,17 @@ export function GoogleButton({ returnTo, onError }) {
       type="button"
       variant="outline"
       className="mb-6 h-12 w-full text-sm font-medium"
-      onClick={() => signInWithProvider("google", returnTo).catch((err) => onError(err.message || "Unable to sign in with Google"))}
+      onClick={async () => {
+        try {
+          const { error } = await getSupabase().auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo: `${window.location.origin}${returnTo || "/"}` },
+          });
+          if (error) throw error;
+        } catch (err) {
+          onError(err.message || "Unable to sign in with Google");
+        }
+      }}
     >
       <GoogleIcon className="mr-2 h-5 w-5" />
       Continue with Google
@@ -58,7 +64,6 @@ export function OrDivider() {
   );
 }
 
-// A link between auth screens that carries the way back (?returnTo=) along.
 export function AuthLink({ to, returnTo, className = "font-medium text-primary hover:underline", children }) {
   return (
     <Link to={to} search={returnToSearch(returnTo)} className={className}>

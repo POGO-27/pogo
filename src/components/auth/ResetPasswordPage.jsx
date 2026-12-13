@@ -1,103 +1,76 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Lock } from "lucide-react";
-import { useState } from "react";
-
+import { useEffect, useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { useAppInfo } from "@/components/auth/MfaParts";
 import { AuthError, SubmitButton } from "@/components/auth/parts";
-import { BreachedPasswordNote, PasswordRequirements } from "@/components/auth/PasswordPolicy";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { passwordErrorMessage, passwordRules, UNMET_POLICY_MESSAGE } from "@/lib/passwordPolicy";
+import { getSupabase } from "@/lib/supabase";
 
-// The /reset-password page; the reset email links here with ?token=.
 export function ResetPasswordPage() {
-  // Read raw: the router's search parser would turn an all-digit token into a number.
-  const token = new URLSearchParams(window.location.search).get("token");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [breachedNote, setBreachedNote] = useState(false);
-  const rules = passwordRules(useAppInfo()?.password_policy, password);
+  const [ready, setReady] = useState(false);
+  const [complete, setComplete] = useState(false);
+
+  useEffect(() => {
+    getSupabase().auth.getSession().then(({ data, error }) => {
+      setReady(Boolean(data.session) && !error);
+    });
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
     setError("");
-    if (!rules.every((rule) => rule.met)) {
-      setError(UNMET_POLICY_MESSAGE);
-      return;
-    }
-    if (password !== confirm) {
-      setError("Passwords do not match");
-      return;
-    }
+    if (password.length < 8) return setError("Use at least 8 characters.");
+    if (password !== confirm) return setError("Passwords do not match.");
     setBusy(true);
     try {
-      const result = await db.auth.resetPassword({ resetToken: token, newPassword: password });
-      if (result?.password_breached) {
-        setBreachedNote(true);
-        setBusy(false);
-        return;
-      }
-      window.location.href = "/login";
+      const { error } = await getSupabase().auth.updateUser({ password });
+      if (error) throw error;
+      setComplete(true);
     } catch (err) {
-      setError(passwordErrorMessage(err, rules, "Failed to reset password"));
+      setError(err.message || "Unable to update password. Request a new reset link.");
+    } finally {
       setBusy(false);
     }
   }
 
-  if (!token) {
+  if (complete) {
     return (
-      <AuthLayout
-        icon={AlertTriangle}
-        title="Invalid reset link"
-        subtitle="This password reset link is missing or invalid"
-        footer={
-          <Link to="/forgot-password" className="font-medium text-primary hover:underline">
-            Request a new link
-          </Link>
-        }
-      >
-        <p className="text-center text-sm text-foreground">The link you used appears to be incomplete. Please request a new password reset email.</p>
+      <AuthLayout title="Password updated" subtitle="Your new password is ready to use">
+        <Link to="/login" className="block text-center font-medium text-primary hover:underline">Continue to sign in</Link>
       </AuthLayout>
     );
   }
-  if (breachedNote) {
+
+  if (!ready) {
     return (
-      <AuthLayout icon={Lock} title="Password updated" subtitle="You can sign in with your new password">
-        <BreachedPasswordNote />
-        <Button className="h-12 w-full font-medium" onClick={() => { window.location.href = "/login"; }}>
-          Continue to sign in
-        </Button>
+      <AuthLayout title="Invalid or expired link" subtitle="This password reset link is no longer valid">
+        <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+        <Link to="/forgot-password" className="block text-center font-medium text-primary hover:underline">Request a new reset link</Link>
       </AuthLayout>
     );
   }
+
   return (
-    <AuthLayout icon={Lock} title="New password" subtitle="Enter your new password below">
+    <AuthLayout title="New password" subtitle="Enter your new password below">
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="reset-password">New password</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="reset-password" type="password" autoComplete="new-password" autoFocus placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" aria-describedby={rules.length ? "reset-password-requirements" : undefined} required />
+            <Input id="reset-password" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" required />
           </div>
-          <PasswordRequirements id="reset-password-requirements" rules={rules} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="reset-confirm">Confirm password</Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="reset-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" required />
-          </div>
+          <Input id="reset-confirm" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         </div>
-        <SubmitButton busy={busy} busyLabel="Resetting...">
-          Reset password
-        </SubmitButton>
+        <SubmitButton busy={busy} busyLabel="Updating...">Update password</SubmitButton>
       </form>
     </AuthLayout>
   );
