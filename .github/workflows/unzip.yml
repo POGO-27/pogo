@@ -1,0 +1,56 @@
+
+name: Extract Pogo ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No ZIP file found in repository root."
+            exit 1
+          fi
+
+          mkdir -p extracted
+          unzip -oq "$ZIP_FILE" -d extracted
+
+          SOURCE_DIR="extracted"
+
+          if [ -d extracted/pogo ]; then
+            SOURCE_DIR="extracted/pogo"
+          fi
+
+          if [ -f "$SOURCE_DIR/package.json" ]; then
+            cp -a "$SOURCE_DIR/." .
+          else
+            PROJECT_DIR="$(find extracted -name package.json -type f | head -n 1 | xargs -r dirname)"
+            if [ -z "$PROJECT_DIR" ]; then
+              echo "Could not find package.json in ZIP."
+              exit 1
+            fi
+            cp -a "$PROJECT_DIR/." .
+          fi
+
+          rm -rf extracted
+          rm -f "$ZIP_FILE"
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract original Pogo project from ZIP" || echo "No changes to commit"
+          git push
