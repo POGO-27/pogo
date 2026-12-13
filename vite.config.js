@@ -41,6 +41,7 @@ const BROWSER_PREBUNDLE = [
 const srcPath = fileURLToPath(new URL("./src", import.meta.url));
 
 export default defineConfig({
+  base: "/pogo/",
   resolve: {
     alias: { "@": srcPath },
   },
@@ -58,7 +59,15 @@ export default defineConfig({
   },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: false }),
-    tanstackStart({ srcDirectory: "src" }),
+    tanstackStart({
+      srcDirectory: "src",
+      spa: {
+        enabled: true,
+        prerender: {
+          outputPath: "/index.html",
+        },
+      },
+    }),
     react(),
   ],
 });

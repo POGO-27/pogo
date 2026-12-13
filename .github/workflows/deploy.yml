@@ -40,14 +40,8 @@ jobs:
 
       - name: Prepare GitHub Pages fallback
         run: |
-          if [ -f dist/client/_shell.html ]; then
-            cp dist/client/_shell.html dist/client/404.html
-          elif [ -f dist/client/index.html ]; then
-            cp dist/client/index.html dist/client/404.html
-          else
-            echo "Could not find the built application shell."
-            exit 1
-          fi
+          test -f dist/client/index.html
+          cp dist/client/index.html dist/client/404.html
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
